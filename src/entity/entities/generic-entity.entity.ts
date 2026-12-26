@@ -22,8 +22,8 @@ export class GenericEntity {
   @Column({ type: 'varchar', length: 20, default: EntityStatus.DRAFT })
   status: EntityStatus;
 
-  @Column({ type: 'varchar', length: 10, nullable: true })
-  dueDate: string | null;
+  @Column({ type: 'date', nullable: true })
+  dueDate: string | Date | null;
 
   @Column(() => Contact)
   contact: Contact;

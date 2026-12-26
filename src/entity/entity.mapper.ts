@@ -1,6 +1,18 @@
 import { EntityDto } from './dtos/entity.dto';
 import { GenericEntity } from './entities/generic-entity.entity';
 
+function toDateOnly(value: string | Date | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+
+  return String(value).slice(0, 10);
+}
+
 export function toEntityDto(entity: GenericEntity): EntityDto {
   return {
     id: entity.id,
@@ -9,7 +21,7 @@ export function toEntityDto(entity: GenericEntity): EntityDto {
     description: entity.description ?? null,
     active: entity.active,
     status: entity.status,
-    dueDate: entity.dueDate ?? null,
+    dueDate: toDateOnly(entity.dueDate),
     contact: {
       email: entity.contact?.email,
       phone: entity.contact?.phone ?? null,
