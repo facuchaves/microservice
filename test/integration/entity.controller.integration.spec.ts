@@ -16,6 +16,7 @@ describe('EntityController (integration)', () => {
   const entityServiceMock = {
     getAllEntities: jest.fn(),
     getEntityById: jest.fn(),
+    listEntities: jest.fn(),
     createNewEntity: jest.fn(),
     replaceEntityById: jest.fn(),
     patchEntityById: jest.fn(),
@@ -67,6 +68,25 @@ describe('EntityController (integration)', () => {
 
     expect(entityServiceMock.getAllEntities).toHaveBeenCalled();
     expect(result).toEqual([{ id: 1 }, { id: 2 }]);
+  });
+
+  it('should handle list_entities message', async () => {
+    entityServiceMock.listEntities.mockResolvedValue({
+      items: [{ id: 1 }],
+      total: 1,
+      page: 1,
+      limit: 10,
+    });
+
+    const result = await client
+      .send({ cmd: 'list_entities' }, { page: 1, limit: 10 })
+      .toPromise();
+
+    expect(entityServiceMock.listEntities).toHaveBeenCalledWith({
+      page: 1,
+      limit: 10,
+    });
+    expect(result.total).toBe(1);
   });
 
   it('should handle get_entity_by_id message', async () => {
