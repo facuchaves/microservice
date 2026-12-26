@@ -73,6 +73,13 @@ Comandos TCP actuales:
 
 El contrato usa `id` numérico. `create_entity`, `get_entity_by_id` y `get_all_entities` devuelven el modelo completo.
 
+DTOs:
+
+- create: campos escribibles, sin `id`
+- replace: reemplazo completo, sin `id`
+- patch: campos opcionales, sin `id`
+- response: `id` + modelo completo
+
 El gateway HTTP local, cuando esté conectado, es el que expone Swagger en `http://localhost:8080/api/swagger` y `GET /api/resource`. Un GET de prueba para los clientes queda en ese gateway.
 
 ## Tests
