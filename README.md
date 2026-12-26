@@ -69,6 +69,7 @@ El microservicio queda en `0.0.0.0:9090` con transporte TCP.
 Comandos TCP actuales:
 
 - `get_all_entities`
+- `list_entities`
 - `get_entity_by_id`
 - `create_entity`
 - `replace_entity`

@@ -10,6 +10,10 @@ import { UpdateGenericEntityDto } from './dtos/update-generic-entity.dto';
 import { UpdateGenericEntityResponseDto } from './dtos/update-generic-entity.response.dto';
 import { DeleteGenericEntityResponseDto } from './dtos/delete-generic-entity.response.dto';
 import { UploadEntityImageDto } from './dtos/upload-entity-image.dto';
+import {
+  ListEntitiesDto,
+  ListEntitiesResponseDto,
+} from './dtos/list-entities.dto';
 
 @Controller('api')
 export class EntityController {
@@ -20,6 +24,13 @@ export class EntityController {
   getAllEntities(): Promise<EntityDto[]> {
     this.logger.log('Iniciando petición TCP: get_all_entities');
     return this.entityService.getAllEntities();
+  }
+
+  @MessagePattern({ cmd: 'list_entities' })
+  async listEntities(
+    @Payload() query: ListEntitiesDto,
+  ): Promise<ListEntitiesResponseDto> {
+    return this.entityService.listEntities(query);
   }
 
   @MessagePattern({ cmd: 'get_entity_by_id' })

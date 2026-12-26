@@ -14,6 +14,10 @@ import { UpdateGenericEntityResponseDto } from './dtos/update-generic-entity.res
 import { CreateGenericEntityResponseDto } from './dtos/create-generic-entity.response.dto';
 import { DeleteGenericEntityResponseDto } from './dtos/delete-generic-entity.response.dto';
 import { UploadEntityImageDto } from './dtos/upload-entity-image.dto';
+import {
+  ListEntitiesDto,
+  ListEntitiesResponseDto,
+} from './dtos/list-entities.dto';
 import { toEntityDto } from './entity.mapper';
 import { validateDto } from './entity.validation';
 import { STORAGE_ADAPTER, StorageAdapter } from '../storage/storage.adapter';
@@ -35,6 +39,42 @@ export class EntityService {
   async getAllEntities(): Promise<EntityDto[]> {
     const entities = await this.genericEntityRepository.find();
     return entities.map((entity) => this.map(entity));
+  }
+
+  async listEntities(
+    query: ListEntitiesDto = {},
+  ): Promise<ListEntitiesResponseDto> {
+    const dto = await validateDto(ListEntitiesDto, query || {});
+    const page = dto.page || 1;
+    const limit = dto.limit || 10;
+    const sort = dto.sort || 'name';
+    const order = (dto.order || 'ASC').toUpperCase() as 'ASC' | 'DESC';
+    const term = dto.q || dto.search;
+
+    const qb = this.genericEntityRepository.createQueryBuilder('entity');
+
+    if (term) {
+      qb.andWhere('entity.name LIKE :term', { term: `%${term}%` });
+    }
+    if (dto.status) {
+      qb.andWhere('entity.status = :status', { status: dto.status });
+    }
+    if (dto.active !== undefined) {
+      qb.andWhere('entity.active = :active', { active: dto.active });
+    }
+
+    qb.orderBy(`entity.${sort}`, order)
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [entities, total] = await qb.getManyAndCount();
+
+    return {
+      items: entities.map((entity) => this.map(entity)),
+      total,
+      page,
+      limit,
+    };
   }
 
   async getEntityById(entityIdToSearch: number): Promise<EntityDto> {

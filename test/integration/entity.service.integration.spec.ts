@@ -70,6 +70,52 @@ describe('Entity Service(Integration)', () => {
       expect(allEntites).toHaveLength(1);
       expect(allEntites[0]).toEqual(loadedEntity);
     });
+
+    it('should paginate, search, filter and sort entities', async () => {
+      await service.createNewEntity(
+        buildCreateEntityDto({
+          name: 'Zeta',
+          score: 90,
+          status: EntityStatus.DRAFT,
+          active: false,
+        }),
+      );
+      await service.createNewEntity(
+        buildCreateEntityDto({
+          name: 'Alpha',
+          score: 15,
+          status: EntityStatus.ACTIVE,
+          active: true,
+        }),
+      );
+
+      const page = await service.listEntities({
+        page: 1,
+        limit: 1,
+        sort: 'name',
+        order: 'ASC',
+      });
+      expect(page.items).toHaveLength(1);
+      expect(page.total).toBeGreaterThanOrEqual(3);
+      expect(page.page).toBe(1);
+      expect(page.limit).toBe(1);
+
+      const searched = await service.listEntities({ q: 'Alpha' });
+      expect(
+        searched.items.every((item: any) => item.name.includes('Alpha')),
+      ).toBe(true);
+
+      const filtered = await service.listEntities({
+        status: EntityStatus.DRAFT,
+        active: false,
+      });
+      expect(
+        filtered.items.every(
+          (item: any) =>
+            item.status === EntityStatus.DRAFT && item.active === false,
+        ),
+      ).toBe(true);
+    });
   });
 
   describe('Create', () => {
