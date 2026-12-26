@@ -7,6 +7,11 @@ import { buildCreateEntityDto } from '../helpers/entity.fixture';
 describe('EntityService (unit)', () => {
   let service: EntityService;
   let repo: jest.Mocked<GenericEntityRepository>;
+  let storage: {
+    save: jest.Mock;
+    delete: jest.Mock;
+    getUrl: jest.Mock;
+  };
 
   const storedEntity = {
     id: 1,
@@ -17,6 +22,7 @@ describe('EntityService (unit)', () => {
     status: EntityStatus.DRAFT,
     dueDate: null,
     contact: { email: 'a@example.com', phone: null },
+    imageKey: null,
   };
 
   beforeEach(() => {
@@ -29,7 +35,13 @@ describe('EntityService (unit)', () => {
       delete: jest.fn(),
     } as any;
 
-    service = new EntityService(repo);
+    storage = {
+      save: jest.fn(),
+      delete: jest.fn(),
+      getUrl: jest.fn((key) => `http://storage.local/${key}`),
+    };
+
+    service = new EntityService(repo, storage as any);
     jest.clearAllMocks();
   });
 
@@ -40,7 +52,7 @@ describe('EntityService (unit)', () => {
       const result = await service.getAllEntities();
 
       expect(repo.find).toHaveBeenCalled();
-      expect(result).toEqual([storedEntity]);
+      expect(result[0]).toMatchObject({ id: 1, name: 'A', imageUrl: null });
     });
   });
 
@@ -50,7 +62,7 @@ describe('EntityService (unit)', () => {
 
       const result = await service.getEntityById(1);
 
-      expect(result).toEqual(storedEntity);
+      expect(result).toMatchObject({ id: 1, name: 'A', imageUrl: null });
     });
 
     it('should return undefined when entity does not exist', async () => {
@@ -74,7 +86,7 @@ describe('EntityService (unit)', () => {
       const result = await service.createNewEntity(dto);
 
       expect(repo.insert).toHaveBeenCalled();
-      expect(result).toEqual({ ...storedEntity, id: 10 });
+      expect(result).toMatchObject({ id: 10, name: 'A', imageUrl: null });
     });
 
     it('should reject an invalid enum', async () => {

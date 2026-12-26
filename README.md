@@ -30,6 +30,9 @@ Variables:
 - `DDBB_DATABASE`
 - `PORT` (opcional, default `9090`)
 - `NEW_RELIC_LICENSE_KEY` (opcional en local)
+- `STORAGE_DRIVER` (default `local`)
+- `STORAGE_LOCAL_PATH` (default `uploads`)
+- `STORAGE_PUBLIC_BASE_URL` (default `http://127.0.0.1:8080/uploads`)
 
 No versiones `.env`, `.env.local` ni secretos.
 
@@ -71,6 +74,8 @@ Comandos TCP actuales:
 - `replace_entity`
 - `patch_entity`
 - `edit_entity`
+- `upload_entity_image`
+- `delete_entity_image`
 - `delete_entity_by_id`
 
 El contrato usa `id` numérico. `create_entity`, `get_entity_by_id` y `get_all_entities` devuelven el modelo completo.

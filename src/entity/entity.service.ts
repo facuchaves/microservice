@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,23 +13,35 @@ import { UpdateGenericEntityDto } from './dtos/update-generic-entity.dto';
 import { UpdateGenericEntityResponseDto } from './dtos/update-generic-entity.response.dto';
 import { CreateGenericEntityResponseDto } from './dtos/create-generic-entity.response.dto';
 import { DeleteGenericEntityResponseDto } from './dtos/delete-generic-entity.response.dto';
+import { UploadEntityImageDto } from './dtos/upload-entity-image.dto';
 import { toEntityDto } from './entity.mapper';
 import { validateDto } from './entity.validation';
+import { STORAGE_ADAPTER, StorageAdapter } from '../storage/storage.adapter';
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 @Injectable()
 export class EntityService {
-  constructor(private genericEntityRepository: GenericEntityRepository) {}
+  constructor(
+    private genericEntityRepository: GenericEntityRepository,
+    @Inject(STORAGE_ADAPTER) private readonly storage: StorageAdapter,
+  ) {}
+
+  private map(entity) {
+    return toEntityDto(entity, this.storage);
+  }
 
   async getAllEntities(): Promise<EntityDto[]> {
     const entities = await this.genericEntityRepository.find();
-    return entities.map(toEntityDto);
+    return entities.map((entity) => this.map(entity));
   }
 
   async getEntityById(entityIdToSearch: number): Promise<EntityDto> {
     const entity = await this.genericEntityRepository.findOne({
       where: { id: entityIdToSearch },
     });
-    return entity ? toEntityDto(entity) : undefined;
+    return entity ? this.map(entity) : undefined;
   }
 
   async createNewEntity(
@@ -64,7 +77,7 @@ export class EntityService {
     };
 
     const saved = await this.genericEntityRepository.save(entity);
-    return toEntityDto(saved);
+    return this.map(saved);
   }
 
   async patchEntityById(
@@ -108,7 +121,7 @@ export class EntityService {
     }
 
     const saved = await this.genericEntityRepository.save(entity);
-    return toEntityDto(saved);
+    return this.map(saved);
   }
 
   async editEntityById(
@@ -119,9 +132,64 @@ export class EntityService {
     return { updated: true };
   }
 
+  async uploadEntityImage(payload: UploadEntityImageDto): Promise<EntityDto> {
+    const dto = await validateDto(UploadEntityImageDto, payload);
+    if (!ALLOWED_IMAGE_TYPES.includes(dto.mimeType)) {
+      throw new BadRequestException('Unsupported image type');
+    }
+
+    const content = Buffer.from(dto.contentBase64, 'base64');
+    if (!content.length || content.length > MAX_IMAGE_BYTES) {
+      throw new BadRequestException('Invalid image size');
+    }
+
+    const entity = await this.genericEntityRepository.findOne({
+      where: { id: dto.entityId },
+    });
+    if (!entity) {
+      throw new NotFoundException(`Entity ${dto.entityId} not found`);
+    }
+
+    if (entity.imageKey) {
+      await this.storage.delete(entity.imageKey);
+    }
+
+    const extension = dto.mimeType.split('/')[1];
+    const key = `entities/${dto.entityId}/${Date.now()}.${extension}`;
+    await this.storage.save(key, content, dto.mimeType);
+    entity.imageKey = key;
+
+    const saved = await this.genericEntityRepository.save(entity);
+    return this.map(saved);
+  }
+
+  async deleteEntityImage(entityId: number): Promise<EntityDto> {
+    const entity = await this.genericEntityRepository.findOne({
+      where: { id: entityId },
+    });
+    if (!entity) {
+      throw new NotFoundException(`Entity ${entityId} not found`);
+    }
+
+    if (entity.imageKey) {
+      await this.storage.delete(entity.imageKey);
+      entity.imageKey = null;
+      await this.genericEntityRepository.save(entity);
+    }
+
+    return this.map(entity);
+  }
+
   async deleteEntityById(
     entityId: number,
   ): Promise<DeleteGenericEntityResponseDto> {
+    const entity = await this.genericEntityRepository.findOne({
+      where: { id: entityId },
+    });
+    if (entity?.imageKey) {
+      await this.storage.delete(entity.imageKey);
+    }
+
     await this.genericEntityRepository.delete(entityId);
 
     const exists = await this.genericEntityRepository.findOne({

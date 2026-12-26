@@ -9,6 +9,7 @@ import { PatchGenericEntityDto } from './dtos/patch-generic-entity.dto';
 import { UpdateGenericEntityDto } from './dtos/update-generic-entity.dto';
 import { UpdateGenericEntityResponseDto } from './dtos/update-generic-entity.response.dto';
 import { DeleteGenericEntityResponseDto } from './dtos/delete-generic-entity.response.dto';
+import { UploadEntityImageDto } from './dtos/upload-entity-image.dto';
 
 @Controller('api')
 export class EntityController {
@@ -63,6 +64,18 @@ export class EntityController {
   ): Promise<UpdateGenericEntityResponseDto> {
     const { entityId, entityParam } = data;
     return this.entityService.editEntityById(entityId, entityParam);
+  }
+
+  @MessagePattern({ cmd: 'upload_entity_image' })
+  async uploadEntityImage(
+    @Payload() payload: UploadEntityImageDto,
+  ): Promise<EntityDto> {
+    return this.entityService.uploadEntityImage(payload);
+  }
+
+  @MessagePattern({ cmd: 'delete_entity_image' })
+  async deleteEntityImage(entityId: number): Promise<EntityDto> {
+    return this.entityService.deleteEntityImage(entityId);
   }
 
   @MessagePattern({ cmd: 'delete_entity_by_id' })

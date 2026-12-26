@@ -14,6 +14,10 @@ import { DeleteGenericEntityResponseDto } from '../../src/entity/dtos/delete-gen
 import { UpdateGenericEntityDto } from '../../src/entity/dtos/update-generic-entity.dto';
 import { EntityStatus } from '../../src/entity/entities/entity-status.enum';
 import { buildCreateEntityDto } from '../helpers/entity.fixture';
+import { LocalDiskStorage } from '../../src/storage/local-disk.storage';
+import { mkdtempSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 describe('Entity Service(Integration)', () => {
   let service: EntityService;
@@ -33,7 +37,11 @@ describe('Entity Service(Integration)', () => {
     });
 
     repository = getRepository(GenericEntity, testConnectionName);
-    service = new EntityService(repository as any);
+    process.env.STORAGE_LOCAL_PATH = mkdtempSync(
+      join(tmpdir(), 'entity-uploads-'),
+    );
+    process.env.STORAGE_PUBLIC_BASE_URL = 'http://storage.local/uploads';
+    service = new EntityService(repository as any, new LocalDiskStorage());
     const preLoadEntity: CreateGenericEntityDto = buildCreateEntityDto({
       name: 'Pre-Loaded Entity Name',
       score: 10,
@@ -84,6 +92,7 @@ describe('Entity Service(Integration)', () => {
         status: entity.status,
         dueDate: entity.dueDate,
         contact: entity.contact,
+        imageUrl: null,
       });
     });
 
@@ -128,6 +137,7 @@ describe('Entity Service(Integration)', () => {
         status: replacement.status,
         dueDate: replacement.dueDate,
         contact: replacement.contact,
+        imageUrl: null,
       });
     });
   });
@@ -174,6 +184,36 @@ describe('Entity Service(Integration)', () => {
       expect(patched.name).toBe(created.name);
 
       await expect(service.patchEntityById(created.id, {})).rejects.toThrow();
+    });
+  });
+
+  describe('Image', () => {
+    it('should upload and delete an image', async () => {
+      const created = await service.createNewEntity(buildCreateEntityDto());
+      const uploaded = await service.uploadEntityImage({
+        entityId: created.id,
+        filename: 'photo.png',
+        mimeType: 'image/png',
+        contentBase64: Buffer.from('fake-image').toString('base64'),
+      });
+
+      expect(uploaded.imageUrl).toContain(`entities/${created.id}/`);
+
+      const deleted = await service.deleteEntityImage(created.id);
+      expect(deleted.imageUrl).toBeNull();
+    });
+
+    it('should reject an invalid image type', async () => {
+      const created = await service.createNewEntity(buildCreateEntityDto());
+
+      await expect(
+        service.uploadEntityImage({
+          entityId: created.id,
+          filename: 'notes.txt',
+          mimeType: 'text/plain',
+          contentBase64: Buffer.from('nope').toString('base64'),
+        }),
+      ).rejects.toThrow();
     });
   });
 

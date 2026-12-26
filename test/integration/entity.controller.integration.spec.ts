@@ -20,6 +20,8 @@ describe('EntityController (integration)', () => {
     replaceEntityById: jest.fn(),
     patchEntityById: jest.fn(),
     editEntityById: jest.fn(),
+    uploadEntityImage: jest.fn(),
+    deleteEntityImage: jest.fn(),
     deleteEntityById: jest.fn(),
   };
 
@@ -170,6 +172,27 @@ describe('EntityController (integration)', () => {
       name: 'Updated',
     });
     expect(result).toEqual({ updated: true });
+  });
+
+  it('should handle upload_entity_image message', async () => {
+    entityServiceMock.uploadEntityImage.mockResolvedValue({
+      id: 1,
+      imageUrl: 'http://storage.local/entities/1/a.png',
+    });
+
+    const payload = {
+      entityId: 1,
+      filename: 'a.png',
+      mimeType: 'image/png',
+      contentBase64: 'ZmFrZQ==',
+    };
+
+    const result = await client
+      .send({ cmd: 'upload_entity_image' }, payload)
+      .toPromise();
+
+    expect(entityServiceMock.uploadEntityImage).toHaveBeenCalledWith(payload);
+    expect(result.imageUrl).toContain('entities/1/');
   });
 
   it('should handle delete_entity_by_id message', async () => {

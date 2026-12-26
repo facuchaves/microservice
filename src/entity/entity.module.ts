@@ -5,6 +5,8 @@ import { GenericEntity } from './entities/generic-entity.entity';
 import { EntityController } from './entity.controller';
 import { GenericEntityRepository } from './entity.repository';
 import { EntityService } from './entity.service';
+import { STORAGE_ADAPTER } from '../storage/storage.adapter';
+import { createStorageAdapter } from '../storage/storage.factory';
 
 @Module({
   imports: [
@@ -15,7 +17,13 @@ import { EntityService } from './entity.service';
     // CacheModule.register(),
   ],
   controllers: [EntityController],
-  providers: [EntityService],
+  providers: [
+    EntityService,
+    {
+      provide: STORAGE_ADAPTER,
+      useFactory: createStorageAdapter,
+    },
+  ],
   exports: [TypeOrmModule],
 })
 export class EntityModule {}
