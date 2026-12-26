@@ -38,22 +38,7 @@ describe('Entity Service(Integration)', () => {
       name: 'Pre-Loaded Entity Name',
       score: 10,
     });
-    const response: CreateGenericEntityResponseDto =
-      await service.createNewEntity(preLoadEntity);
-
-    loadedEntity = {
-      id: response.id,
-      name: preLoadEntity.name,
-      score: preLoadEntity.score,
-      description: preLoadEntity.description ?? null,
-      active: preLoadEntity.active,
-      status: preLoadEntity.status,
-      dueDate: preLoadEntity.dueDate ?? null,
-      contact: {
-        email: preLoadEntity.contact.email,
-        phone: preLoadEntity.contact.phone ?? null,
-      },
-    };
+    loadedEntity = await service.createNewEntity(preLoadEntity);
   });
 
   afterAll(async () => {
@@ -89,6 +74,7 @@ describe('Entity Service(Integration)', () => {
         createGenericEntityResponseDto.id,
       );
 
+      expect(createGenericEntityResponseDto).toEqual(createdEntity);
       expect(createdEntity).toEqual({
         id: createGenericEntityResponseDto.id,
         name: entity.name,

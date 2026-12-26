@@ -71,6 +71,12 @@ describe('Entity Microservice (E2E)', () => {
       .toPromise();
 
     expect(result).toHaveProperty('id');
+    expect(result).toMatchObject({
+      name: 'Test Entity',
+      score: 20,
+      active: true,
+      status: 'ACTIVE',
+    });
   });
 
   it('get_entity_by_id', async () => {
