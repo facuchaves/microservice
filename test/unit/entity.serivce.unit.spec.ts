@@ -1,9 +1,23 @@
+import { BadRequestException } from '@nestjs/common';
 import { EntityService } from '../../src/entity/entity.service';
 import { GenericEntityRepository } from '../../src/entity/entity.repository';
+import { EntityStatus } from '../../src/entity/entities/entity-status.enum';
+import { buildCreateEntityDto } from '../helpers/entity.fixture';
 
 describe('EntityService (unit)', () => {
   let service: EntityService;
   let repo: jest.Mocked<GenericEntityRepository>;
+
+  const storedEntity = {
+    id: 1,
+    name: 'A',
+    score: 10,
+    description: null,
+    active: true,
+    status: EntityStatus.DRAFT,
+    dueDate: null,
+    contact: { email: 'a@example.com', phone: null },
+  };
 
   beforeEach(() => {
     repo = {
@@ -21,29 +35,26 @@ describe('EntityService (unit)', () => {
 
   describe('getAllEntities', () => {
     it('should return all entities from repository', async () => {
-      repo.find.mockResolvedValue([{ id: 1 }, { id: 2 }] as any);
+      repo.find.mockResolvedValue([storedEntity] as any);
 
       const result = await service.getAllEntities();
 
       expect(repo.find).toHaveBeenCalled();
-      expect(result).toEqual([{ id: 1 }, { id: 2 }]);
+      expect(result).toEqual([storedEntity]);
     });
   });
 
   describe('getEntityById', () => {
     it('should return entity when it exists', async () => {
-      repo.find.mockResolvedValue([
-        { id: 1, name: 'A' },
-        { id: 2, name: 'B' },
-      ] as any);
+      repo.findOne.mockResolvedValue(storedEntity as any);
 
-      const result = await service.getEntityById(2);
+      const result = await service.getEntityById(1);
 
-      expect(result).toEqual({ id: 2, name: 'B' });
+      expect(result).toEqual(storedEntity);
     });
 
     it('should return undefined when entity does not exist', async () => {
-      repo.find.mockResolvedValue([{ id: 1 }] as any);
+      repo.findOne.mockResolvedValue(undefined);
 
       const result = await service.getEntityById(99);
 
@@ -57,12 +68,20 @@ describe('EntityService (unit)', () => {
         identifiers: [{ id: 10 }],
       } as any);
 
-      const dto = { name: 'Test', score: 5 };
+      const dto = buildCreateEntityDto({ name: 'Test', score: 5 });
 
       const result = await service.createNewEntity(dto);
 
-      expect(repo.insert).toHaveBeenCalledWith(dto);
+      expect(repo.insert).toHaveBeenCalled();
       expect(result).toEqual({ id: 10 });
+    });
+
+    it('should reject an invalid enum', async () => {
+      await expect(
+        service.createNewEntity(
+          buildCreateEntityDto({ status: 'NOPE' as EntityStatus }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

@@ -6,24 +6,30 @@ import { UpdateGenericEntityDto } from './dtos/update-generic-entity.dto';
 import { UpdateGenericEntityResponseDto } from './dtos/update-generic-entity.response.dto';
 import { CreateGenericEntityResponseDto } from './dtos/create-generic-entity.response.dto';
 import { DeleteGenericEntityResponseDto } from './dtos/delete-generic-entity.response.dto';
+import { toEntityDto } from './entity.mapper';
+import { validateDto } from './entity.validation';
 
 @Injectable()
 export class EntityService {
   constructor(private genericEntityRepository: GenericEntityRepository) {}
 
   async getAllEntities(): Promise<EntityDto[]> {
-    return await this.genericEntityRepository.find();
+    const entities = await this.genericEntityRepository.find();
+    return entities.map(toEntityDto);
   }
 
   async getEntityById(entityIdToSearch: number): Promise<EntityDto> {
-    const allEntities = await this.getAllEntities();
-    return allEntities.find((entity) => entity.id == entityIdToSearch);
+    const entity = await this.genericEntityRepository.findOne({
+      where: { id: entityIdToSearch },
+    });
+    return entity ? toEntityDto(entity) : undefined;
   }
 
   async createNewEntity(
     newEntity: CreateGenericEntityDto,
   ): Promise<CreateGenericEntityResponseDto> {
-    const res = await this.genericEntityRepository.insert(newEntity);
+    const dto = await validateDto(CreateGenericEntityDto, newEntity);
+    const res = await this.genericEntityRepository.insert(dto);
     return { id: res.identifiers[0].id };
   }
 
@@ -31,9 +37,10 @@ export class EntityService {
     id: number,
     entityDto: UpdateGenericEntityDto,
   ): Promise<UpdateGenericEntityResponseDto> {
+    const dto = await validateDto(UpdateGenericEntityDto, entityDto);
     const entity = await this.genericEntityRepository.preload({
       id,
-      ...entityDto,
+      ...dto,
     });
 
     if (!entity) {
