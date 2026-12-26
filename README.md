@@ -69,6 +69,7 @@ Comandos TCP actuales:
 - `get_entity_by_id`
 - `create_entity`
 - `replace_entity`
+- `patch_entity`
 - `edit_entity`
 - `delete_entity_by_id`
 

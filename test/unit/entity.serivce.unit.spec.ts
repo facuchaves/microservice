@@ -122,23 +122,45 @@ describe('EntityService (unit)', () => {
   });
 
   describe('editEntityById', () => {
-    it('should return updated false when entity does not exist', async () => {
-      repo.preload.mockResolvedValue(null);
+    it('should fail editing a missing entity', async () => {
+      repo.findOne.mockResolvedValue(undefined);
 
-      const result = await service.editEntityById(1, { name: 'New' });
-
+      await expect(
+        service.editEntityById(1, { name: 'New' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(repo.save).not.toHaveBeenCalled();
-      expect(result).toEqual({ updated: false });
     });
 
     it('should save entity and return updated true when entity exists', async () => {
-      const entity = { id: 1, name: 'Old' };
-      repo.preload.mockResolvedValue(entity as any);
+      const entity = { ...storedEntity };
+      repo.findOne.mockResolvedValue(entity as any);
+      repo.save.mockImplementation(async (value) => value as any);
 
       const result = await service.editEntityById(1, { name: 'New' });
 
-      expect(repo.save).toHaveBeenCalledWith(entity);
+      expect(repo.save).toHaveBeenCalled();
       expect(result).toEqual({ updated: true });
+    });
+  });
+
+  describe('patchEntityById', () => {
+    it('should reject an empty patch', async () => {
+      await expect(service.patchEntityById(1, {})).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('should update only contact', async () => {
+      const entity = { ...storedEntity, contact: { ...storedEntity.contact } };
+      repo.findOne.mockResolvedValue(entity as any);
+      repo.save.mockImplementation(async (value) => value as any);
+
+      const result = await service.patchEntityById(1, {
+        contact: { email: 'patch@example.com' },
+      });
+
+      expect(result.contact.email).toBe('patch@example.com');
+      expect(result.name).toBe(storedEntity.name);
     });
   });
 

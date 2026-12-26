@@ -1,8 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { GenericEntityRepository } from './entity.repository';
 import { EntityDto } from './dtos/entity.dto';
 import { CreateGenericEntityDto } from './dtos/create-generic-entity.dto';
 import { ReplaceGenericEntityDto } from './dtos/replace-generic-entity.dto';
+import { PatchGenericEntityDto } from './dtos/patch-generic-entity.dto';
 import { UpdateGenericEntityDto } from './dtos/update-generic-entity.dto';
 import { UpdateGenericEntityResponseDto } from './dtos/update-generic-entity.response.dto';
 import { CreateGenericEntityResponseDto } from './dtos/create-generic-entity.response.dto';
@@ -62,21 +67,55 @@ export class EntityService {
     return toEntityDto(saved);
   }
 
+  async patchEntityById(
+    id: number,
+    entityDto: PatchGenericEntityDto,
+  ): Promise<EntityDto> {
+    if (!entityDto || Object.keys(entityDto).length === 0) {
+      throw new BadRequestException('Patch body cannot be empty');
+    }
+
+    const dto = await validateDto(PatchGenericEntityDto, entityDto);
+    const writableKeys = Object.keys(dto).filter(
+      (key) => dto[key] !== undefined,
+    );
+    if (writableKeys.length === 0) {
+      throw new BadRequestException('Patch body cannot be empty');
+    }
+
+    const entity = await this.genericEntityRepository.findOne({
+      where: { id },
+    });
+
+    if (!entity) {
+      throw new NotFoundException(`Entity ${id} not found`);
+    }
+
+    if (dto.name !== undefined) entity.name = dto.name;
+    if (dto.score !== undefined) entity.score = dto.score;
+    if (dto.description !== undefined) entity.description = dto.description;
+    if (dto.active !== undefined) entity.active = dto.active;
+    if (dto.status !== undefined) entity.status = dto.status;
+    if (dto.dueDate !== undefined) entity.dueDate = dto.dueDate;
+    if (dto.contact !== undefined) {
+      entity.contact = {
+        email: dto.contact.email ?? entity.contact.email,
+        phone:
+          dto.contact.phone !== undefined
+            ? dto.contact.phone
+            : entity.contact.phone,
+      };
+    }
+
+    const saved = await this.genericEntityRepository.save(entity);
+    return toEntityDto(saved);
+  }
+
   async editEntityById(
     id: number,
     entityDto: UpdateGenericEntityDto,
   ): Promise<UpdateGenericEntityResponseDto> {
-    const dto = await validateDto(UpdateGenericEntityDto, entityDto);
-    const entity = await this.genericEntityRepository.preload({
-      id,
-      ...dto,
-    });
-
-    if (!entity) {
-      return { updated: false };
-    }
-
-    await this.genericEntityRepository.save(entity);
+    await this.patchEntityById(id, entityDto);
     return { updated: true };
   }
 

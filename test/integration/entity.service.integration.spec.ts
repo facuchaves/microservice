@@ -160,11 +160,20 @@ describe('Entity Service(Integration)', () => {
         score: 58,
       };
 
-      const nonExitingEntityId = -1;
+      await expect(service.editEntityById(-1, entity)).rejects.toThrow();
+    });
 
-      const res = await service.editEntityById(nonExitingEntityId, entity);
+    it('should patch a single field and reject an empty body', async () => {
+      const created = await service.createNewEntity(buildCreateEntityDto());
 
-      expect(res).toEqual({ updated: false });
+      const patched = await service.patchEntityById(created.id, {
+        active: false,
+      });
+
+      expect(patched.active).toBe(false);
+      expect(patched.name).toBe(created.name);
+
+      await expect(service.patchEntityById(created.id, {})).rejects.toThrow();
     });
   });
 
