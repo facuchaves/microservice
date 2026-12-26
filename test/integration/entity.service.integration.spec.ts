@@ -108,6 +108,30 @@ describe('Entity Service(Integration)', () => {
     });
   });
 
+  describe('Replace', () => {
+    it('should replace an existing entity', async () => {
+      const created = await service.createNewEntity(buildCreateEntityDto());
+      const replacement = buildCreateEntityDto({
+        name: 'Reemplazada',
+        score: 12,
+        active: false,
+      });
+
+      const replaced = await service.replaceEntityById(created.id, replacement);
+
+      expect(replaced).toEqual({
+        id: created.id,
+        name: replacement.name,
+        score: replacement.score,
+        description: replacement.description,
+        active: replacement.active,
+        status: replacement.status,
+        dueDate: replacement.dueDate,
+        contact: replacement.contact,
+      });
+    });
+  });
+
   describe('Update', () => {
     it('should update existing entity fields', async () => {
       const entity = buildCreateEntityDto();

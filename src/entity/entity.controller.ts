@@ -4,6 +4,7 @@ import { EntityService } from './entity.service';
 import { EntityDto } from './dtos/entity.dto';
 import { CreateGenericEntityDto } from './dtos/create-generic-entity.dto';
 import { CreateGenericEntityResponseDto } from './dtos/create-generic-entity.response.dto';
+import { ReplaceGenericEntityDto } from './dtos/replace-generic-entity.dto';
 import { UpdateGenericEntityDto } from './dtos/update-generic-entity.dto';
 import { UpdateGenericEntityResponseDto } from './dtos/update-generic-entity.response.dto';
 import { DeleteGenericEntityResponseDto } from './dtos/delete-generic-entity.response.dto';
@@ -29,6 +30,18 @@ export class EntityController {
     @Payload() entityParam: CreateGenericEntityDto,
   ): Promise<CreateGenericEntityResponseDto> {
     return this.entityService.createNewEntity(entityParam);
+  }
+
+  @MessagePattern({ cmd: 'replace_entity' })
+  async replaceEntity(
+    @Payload()
+    data: {
+      entityId: number;
+      entityParam: ReplaceGenericEntityDto;
+    },
+  ): Promise<EntityDto> {
+    const { entityId, entityParam } = data;
+    return this.entityService.replaceEntityById(entityId, entityParam);
   }
 
   @MessagePattern({ cmd: 'edit_entity' })

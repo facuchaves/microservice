@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { EntityService } from '../../src/entity/entity.service';
 import { GenericEntityRepository } from '../../src/entity/entity.repository';
 import { EntityStatus } from '../../src/entity/entities/entity-status.enum';
@@ -83,6 +83,41 @@ describe('EntityService (unit)', () => {
           buildCreateEntityDto({ status: 'NOPE' as EntityStatus }),
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('replaceEntityById', () => {
+    it('should replace the full entity without using id from the payload', async () => {
+      const current = { ...storedEntity };
+      repo.findOne.mockResolvedValue(current as any);
+      repo.save.mockImplementation(async (entity) => entity as any);
+
+      const payload = buildCreateEntityDto({
+        name: 'Replaced',
+        score: 77,
+      });
+      const result = await service.replaceEntityById(1, {
+        ...payload,
+        id: 99,
+      } as any);
+
+      expect(result.name).toBe('Replaced');
+      expect(result.score).toBe(77);
+      expect(result.id).toBe(1);
+    });
+
+    it('should reject a replace with missing fields', async () => {
+      await expect(
+        service.replaceEntityById(1, { name: 'Solo nombre' } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('should fail replacing a missing entity', async () => {
+      repo.findOne.mockResolvedValue(undefined);
+
+      await expect(
+        service.replaceEntityById(99, buildCreateEntityDto()),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 

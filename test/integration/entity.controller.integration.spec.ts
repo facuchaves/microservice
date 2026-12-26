@@ -17,6 +17,7 @@ describe('EntityController (integration)', () => {
     getAllEntities: jest.fn(),
     getEntityById: jest.fn(),
     createNewEntity: jest.fn(),
+    replaceEntityById: jest.fn(),
     editEntityById: jest.fn(),
     deleteEntityById: jest.fn(),
   };
@@ -101,6 +102,34 @@ describe('EntityController (integration)', () => {
       name: 'Test',
       score: 5,
     });
+  });
+
+  it('should handle replace_entity message', async () => {
+    entityServiceMock.replaceEntityById.mockResolvedValue({
+      id: 1,
+      name: 'Replaced',
+    });
+
+    const payload = {
+      entityId: 1,
+      entityParam: {
+        name: 'Replaced',
+        score: 8,
+        active: true,
+        status: 'ACTIVE',
+        contact: { email: 'replace@example.com' },
+      },
+    };
+
+    const result = await client
+      .send({ cmd: 'replace_entity' }, payload)
+      .toPromise();
+
+    expect(entityServiceMock.replaceEntityById).toHaveBeenCalledWith(
+      1,
+      payload.entityParam,
+    );
+    expect(result).toEqual({ id: 1, name: 'Replaced' });
   });
 
   it('should handle edit_entity message', async () => {
