@@ -18,6 +18,7 @@ describe('EntityController (integration)', () => {
     getEntityById: jest.fn(),
     createNewEntity: jest.fn(),
     replaceEntityById: jest.fn(),
+    patchEntityById: jest.fn(),
     editEntityById: jest.fn(),
     deleteEntityById: jest.fn(),
   };
@@ -130,6 +131,27 @@ describe('EntityController (integration)', () => {
       payload.entityParam,
     );
     expect(result).toEqual({ id: 1, name: 'Replaced' });
+  });
+
+  it('should handle patch_entity message', async () => {
+    entityServiceMock.patchEntityById.mockResolvedValue({
+      id: 1,
+      active: false,
+    });
+
+    const payload = {
+      entityId: 1,
+      entityParam: { active: false },
+    };
+
+    const result = await client
+      .send({ cmd: 'patch_entity' }, payload)
+      .toPromise();
+
+    expect(entityServiceMock.patchEntityById).toHaveBeenCalledWith(1, {
+      active: false,
+    });
+    expect(result).toEqual({ id: 1, active: false });
   });
 
   it('should handle edit_entity message', async () => {
