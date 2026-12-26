@@ -77,7 +77,11 @@ describe('EntityController (integration)', () => {
   });
 
   it('should handle create_entity message', async () => {
-    entityServiceMock.createNewEntity.mockResolvedValue({ id: 10 });
+    entityServiceMock.createNewEntity.mockResolvedValue({
+      id: 10,
+      name: 'Test',
+      score: 5,
+    });
 
     const payload = {
       name: 'Test',
@@ -92,7 +96,11 @@ describe('EntityController (integration)', () => {
       .toPromise();
 
     expect(entityServiceMock.createNewEntity).toHaveBeenCalledWith(payload);
-    expect(result).toEqual({ id: 10 });
+    expect(result).toEqual({
+      id: 10,
+      name: 'Test',
+      score: 5,
+    });
   });
 
   it('should handle edit_entity message', async () => {

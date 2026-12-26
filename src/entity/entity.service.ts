@@ -30,7 +30,7 @@ export class EntityService {
   ): Promise<CreateGenericEntityResponseDto> {
     const dto = await validateDto(CreateGenericEntityDto, newEntity);
     const res = await this.genericEntityRepository.insert(dto);
-    return { id: res.identifiers[0].id };
+    return this.getEntityById(res.identifiers[0].id);
   }
 
   async editEntityById(

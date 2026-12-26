@@ -63,17 +63,18 @@ describe('EntityService (unit)', () => {
   });
 
   describe('createNewEntity', () => {
-    it('should create entity and return id', async () => {
+    it('should create entity and return the full model', async () => {
       repo.insert.mockResolvedValue({
         identifiers: [{ id: 10 }],
       } as any);
+      repo.findOne.mockResolvedValue({ ...storedEntity, id: 10 } as any);
 
       const dto = buildCreateEntityDto({ name: 'Test', score: 5 });
 
       const result = await service.createNewEntity(dto);
 
       expect(repo.insert).toHaveBeenCalled();
-      expect(result).toEqual({ id: 10 });
+      expect(result).toEqual({ ...storedEntity, id: 10 });
     });
 
     it('should reject an invalid enum', async () => {
