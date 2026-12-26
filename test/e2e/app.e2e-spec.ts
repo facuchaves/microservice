@@ -61,6 +61,9 @@ describe('Entity Microservice (E2E)', () => {
     const entity = {
       name: 'Test Entity',
       score: 20,
+      active: true,
+      status: 'ACTIVE',
+      contact: { email: 'test@example.com' },
     };
 
     const result = await client
@@ -72,7 +75,16 @@ describe('Entity Microservice (E2E)', () => {
 
   it('get_entity_by_id', async () => {
     const created = await client
-      .send({ cmd: 'create_entity' }, { name: 'Find me', score: 30 })
+      .send(
+        { cmd: 'create_entity' },
+        {
+          name: 'Find me',
+          score: 30,
+          active: true,
+          status: 'ACTIVE',
+          contact: { email: 'find@example.com' },
+        },
+      )
       .toPromise();
 
     const result = await client
@@ -84,7 +96,16 @@ describe('Entity Microservice (E2E)', () => {
 
   it('edit_entity', async () => {
     const created = await client
-      .send({ cmd: 'create_entity' }, { name: 'Old name', score: 40 })
+      .send(
+        { cmd: 'create_entity' },
+        {
+          name: 'Old name',
+          score: 40,
+          active: true,
+          status: 'ACTIVE',
+          contact: { email: 'old@example.com' },
+        },
+      )
       .toPromise();
 
     const updated = await client
@@ -102,7 +123,16 @@ describe('Entity Microservice (E2E)', () => {
 
   it('delete_entity_by_id', async () => {
     const created = await client
-      .send({ cmd: 'create_entity' }, { name: 'To delete', score: 50 })
+      .send(
+        { cmd: 'create_entity' },
+        {
+          name: 'To delete',
+          score: 50,
+          active: true,
+          status: 'ACTIVE',
+          contact: { email: 'delete@example.com' },
+        },
+      )
       .toPromise();
 
     const result = await client

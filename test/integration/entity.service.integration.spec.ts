@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { EntityService } from '../../src/entity/entity.service';
 import {
   Repository,
@@ -10,7 +11,9 @@ import { EntityDto } from '../../src/entity/dtos/entity.dto';
 import { CreateGenericEntityDto } from '../../src/entity/dtos/create-generic-entity.dto';
 import { CreateGenericEntityResponseDto } from '../../src/entity/dtos/create-generic-entity.response.dto';
 import { DeleteGenericEntityResponseDto } from '../../src/entity/dtos/delete-generic-entity.response.dto';
-import { UpdateGenericEntityDto } from 'src/entity/dtos/update-generic-entity.dto';
+import { UpdateGenericEntityDto } from '../../src/entity/dtos/update-generic-entity.dto';
+import { EntityStatus } from '../../src/entity/entities/entity-status.enum';
+import { buildCreateEntityDto } from '../helpers/entity.fixture';
 
 describe('Entity Service(Integration)', () => {
   let service: EntityService;
@@ -30,18 +33,26 @@ describe('Entity Service(Integration)', () => {
     });
 
     repository = getRepository(GenericEntity, testConnectionName);
-    service = new EntityService(repository);
-    const preLoadEntity: CreateGenericEntityDto = {
+    service = new EntityService(repository as any);
+    const preLoadEntity: CreateGenericEntityDto = buildCreateEntityDto({
       name: 'Pre-Loaded Entity Name',
       score: 10,
-    };
-    const response: CreateGenericEntityResponseDto = await service.createNewEntity(
-      preLoadEntity,
-    );
+    });
+    const response: CreateGenericEntityResponseDto =
+      await service.createNewEntity(preLoadEntity);
 
     loadedEntity = {
-      ...preLoadEntity,
-      ...response,
+      id: response.id,
+      name: preLoadEntity.name,
+      score: preLoadEntity.score,
+      description: preLoadEntity.description ?? null,
+      active: preLoadEntity.active,
+      status: preLoadEntity.status,
+      dueDate: preLoadEntity.dueDate ?? null,
+      contact: {
+        email: preLoadEntity.contact.email,
+        phone: preLoadEntity.contact.phone ?? null,
+      },
     };
   });
 
@@ -69,39 +80,59 @@ describe('Entity Service(Integration)', () => {
   });
 
   describe('Create', () => {
-    it('should create new entity', async () => {
-      const entity: CreateGenericEntityDto = {
-        name: 'Pepe test',
-        score: 58,
-      };
+    it('should create new entity with the full model', async () => {
+      const entity = buildCreateEntityDto();
 
-      const createGenericEntityResponseDto: CreateGenericEntityResponseDto = await service.createNewEntity(
-        entity,
-      );
+      const createGenericEntityResponseDto: CreateGenericEntityResponseDto =
+        await service.createNewEntity(entity);
       const createdEntity = await service.getEntityById(
         createGenericEntityResponseDto.id,
       );
 
       expect(createdEntity).toEqual({
-        ...createGenericEntityResponseDto,
-        ...entity,
+        id: createGenericEntityResponseDto.id,
+        name: entity.name,
+        score: entity.score,
+        description: entity.description,
+        active: entity.active,
+        status: entity.status,
+        dueDate: entity.dueDate,
+        contact: entity.contact,
       });
+    });
+
+    it('should reject invalid boolean, date and email', async () => {
+      await expect(
+        service.createNewEntity(buildCreateEntityDto({ active: 'yes' as any })),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      await expect(
+        service.createNewEntity(
+          buildCreateEntityDto({ dueDate: '31-12-2026' }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      await expect(
+        service.createNewEntity(
+          buildCreateEntityDto({
+            contact: { email: 'not-an-email' },
+          }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
   describe('Update', () => {
-    it('should update existing entity', async () => {
-      const entity: CreateGenericEntityDto = {
-        name: 'Pepe test',
-        score: 58,
-      };
+    it('should update existing entity fields', async () => {
+      const entity = buildCreateEntityDto();
 
-      const createGenericEntityResponseDto: CreateGenericEntityResponseDto = await service.createNewEntity(
-        entity,
-      );
+      const createGenericEntityResponseDto: CreateGenericEntityResponseDto =
+        await service.createNewEntity(entity);
 
       await service.editEntityById(createGenericEntityResponseDto.id, {
         name: 'Pepe test editado',
+        status: EntityStatus.ARCHIVED,
+        contact: { email: 'nuevo@example.com' },
       } as UpdateGenericEntityDto);
 
       const updatedEntity = await service.getEntityById(
@@ -109,6 +140,8 @@ describe('Entity Service(Integration)', () => {
       );
 
       expect(updatedEntity.name).toEqual('Pepe test editado');
+      expect(updatedEntity.status).toEqual(EntityStatus.ARCHIVED);
+      expect(updatedEntity.contact.email).toEqual('nuevo@example.com');
     });
 
     it('should fail updating non-existing entity', async () => {
@@ -127,14 +160,10 @@ describe('Entity Service(Integration)', () => {
 
   describe('Delete', () => {
     it('should delete from database entity', async () => {
-      const entity: CreateGenericEntityDto = {
-        name: 'Pepe test',
-        score: 58,
-      };
+      const entity = buildCreateEntityDto();
 
-      const createGenericEntityResponseDto: CreateGenericEntityResponseDto = await service.createNewEntity(
-        entity,
-      );
+      const createGenericEntityResponseDto: CreateGenericEntityResponseDto =
+        await service.createNewEntity(entity);
 
       await service.deleteEntityById(createGenericEntityResponseDto.id);
 
@@ -146,18 +175,13 @@ describe('Entity Service(Integration)', () => {
     });
 
     it('should reponse deleted=true on delete', async () => {
-      const entity: CreateGenericEntityDto = {
-        name: 'Pepe test',
-        score: 58,
-      };
+      const entity = buildCreateEntityDto();
 
-      const createdEntityResponseDto: CreateGenericEntityResponseDto = await service.createNewEntity(
-        entity,
-      );
+      const createdEntityResponseDto: CreateGenericEntityResponseDto =
+        await service.createNewEntity(entity);
 
-      const deleteGenericEntityResponseDto: DeleteGenericEntityResponseDto = await service.deleteEntityById(
-        createdEntityResponseDto.id,
-      );
+      const deleteGenericEntityResponseDto: DeleteGenericEntityResponseDto =
+        await service.deleteEntityById(createdEntityResponseDto.id);
 
       expect(deleteGenericEntityResponseDto).toEqual({ deleted: true });
     });

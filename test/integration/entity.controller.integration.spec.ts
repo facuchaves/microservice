@@ -79,7 +79,13 @@ describe('EntityController (integration)', () => {
   it('should handle create_entity message', async () => {
     entityServiceMock.createNewEntity.mockResolvedValue({ id: 10 });
 
-    const payload = { name: 'Test', score: 5 };
+    const payload = {
+      name: 'Test',
+      score: 5,
+      active: true,
+      status: 'ACTIVE',
+      contact: { email: 'test@example.com' },
+    };
 
     const result = await client
       .send({ cmd: 'create_entity' }, payload)
