@@ -8,7 +8,9 @@ const isTest = process.env.NODE_ENV === 'test';
 
 @Module({
   imports: [
-    ConfigModule.forRoot(),
+    ConfigModule.forRoot({
+      envFilePath: ['.env.local', '.env'],
+    }),
 
     TypeOrmModule.forRoot(
       isTest
