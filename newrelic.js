@@ -1,5 +1,8 @@
 'use strict'
 
+// newrelic.js corre antes que Nest. Si solo leyera .env, en local
+// process.env quedaría con la base remota y ConfigModule ya no la pisa.
+require('dotenv').config({ path: '.env.local' });
 require('dotenv').config();
 /**
  * New Relic agent configuration.

@@ -8,7 +8,11 @@ const isTest = process.env.NODE_ENV === 'test';
 
 @Module({
   imports: [
-    ConfigModule.forRoot(),
+    // Carga primero el override local y después el .env base.
+    // Nest no pisa variables que ya existan en process.env.
+    ConfigModule.forRoot({
+      envFilePath: ['.env.local', '.env'],
+    }),
 
     TypeOrmModule.forRoot(
       isTest
