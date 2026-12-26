@@ -10,4 +10,5 @@ export class EntityDto {
   status: EntityStatus;
   dueDate: string | null;
   contact: ContactDto;
+  imageUrl: string | null;
 }

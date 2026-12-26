@@ -1,5 +1,6 @@
 import { EntityDto } from './dtos/entity.dto';
 import { GenericEntity } from './entities/generic-entity.entity';
+import { StorageAdapter } from '../storage/storage.adapter';
 
 function toDateOnly(value: string | Date | null | undefined): string | null {
   if (!value) {
@@ -13,7 +14,10 @@ function toDateOnly(value: string | Date | null | undefined): string | null {
   return String(value).slice(0, 10);
 }
 
-export function toEntityDto(entity: GenericEntity): EntityDto {
+export function toEntityDto(
+  entity: GenericEntity,
+  storage?: StorageAdapter,
+): EntityDto {
   return {
     id: entity.id,
     name: entity.name,
@@ -26,5 +30,7 @@ export function toEntityDto(entity: GenericEntity): EntityDto {
       email: entity.contact?.email,
       phone: entity.contact?.phone ?? null,
     },
+    imageUrl:
+      entity.imageKey && storage ? storage.getUrl(entity.imageKey) : null,
   };
 }

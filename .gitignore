@@ -56,3 +56,6 @@ lerna-debug.log*
 #env
 .env
 .env.local
+
+# local uploads
+/uploads
